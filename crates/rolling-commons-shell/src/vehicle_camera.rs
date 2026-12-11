@@ -39,8 +39,15 @@ pub(crate) fn view(
         return Err(JsValue::from_str("camera rig invalid"));
     }
     let pose = body_pose(state)?;
+    let ground_y = state
+        .get("ground_height")
+        .and_then(Value::as_f64)
+        .filter(|v| v.is_finite());
     if aerial {
-        let point = pose.transform_point([0.0, 0.35, 0.0]);
+        let mut point = pose.transform_point([0.0, 0.35, 0.0]);
+        if let Some(gy) = ground_y {
+            point[1] = point[1].max(gy + 0.55);
+        }
         let target = std::array::from_fn::<_, 3, _>(|i| ((point[i] - center[i]) * scale) as f32);
         let heading = state["heading"].as_f64().unwrap() as f32;
         return Ok(json!({"yaw":heading,"pitch":0.92,"zoom":3.8,"target":target}).to_string());
@@ -52,8 +59,16 @@ pub(crate) fn view(
         2 => [0.3216, 1.16, 0.05],
         _ => [0.3408, 1.40, 0.05],
     };
-    let camera =
+    let mut camera =
         qualia_core_db::render::camera_mount::mounted_camera(pose, eye, look, center, scale)
             .map_err(|_| JsValue::from_str("native mounted camera refused placement"))?;
+    if let Some(gy) = ground_y {
+        let min_scaled_eye_y = ((gy + 0.65 - center[1]) * scale) as f32;
+        if min_scaled_eye_y.is_finite() && camera.eye[1] < min_scaled_eye_y {
+            let lift = min_scaled_eye_y - camera.eye[1];
+            camera.eye[1] += lift;
+            camera.target[1] += lift;
+        }
+    }
     Ok(json!({"yaw":camera.yaw,"pitch":camera.pitch,"zoom":camera.zoom,"target":camera.target,"eye":camera.eye}).to_string())
 }

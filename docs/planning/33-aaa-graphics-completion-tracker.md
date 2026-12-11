@@ -140,7 +140,7 @@ No runtime or pixel verification exists for:
 
 | Capability ID & Title | Parent Register Claim | Audited Status | Owning Code Modules | Implemented Slices & Evidence | Open Gates & Missing Implementation |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **AG-01** Rendering correctness conformance | In progress | **In progress** | `qualia-core-db::render`, `webizen-render` | Native/WASM compilation; volumetric suite 26/26; Naga shader validation | Browser GPU readback, pixel oracles, cross-backend parity |
+| **AG-01** Rendering correctness conformance | In progress | **In progress** | `qualia-core-db::render`, `webizen-render` | Native/WASM compilation; volumetric suite 26/26; Prism shader validation | Browser GPU readback, pixel oracles, cross-backend parity |
 | **AG-02** Versioned `.10d` material model | In progress | **In progress** | `render::gpu::materials`, `render::assets` | MAT1/MAT2/MAT3 schemas; PBR Neutral; linear/sRGB enforcement | Subsurface, sheen, clearcoat, anisotropy models |
 | **AG-03** Texture compilation, sampling & residency | In progress | **In progress** | `render::texture_decode`, `render::texture_ktx2`, `volumetric_hmc` | RGBA8 KTX2, Zstd/Zlib decode, coarse-first mip residency planner | BasisLZ transcode, GPU block compression (BC7/ASTC), streaming eviction |
 | **AG-04** Authored normals, tangents & direct lighting | In progress | **In progress** | `render::lighting`, `render::gpu::mod` | Cook-Torrance GGX, smooth attenuation, stylized quantized bands | Tangent MikkTSpace runtime generation, anisotropic lobes |
@@ -270,8 +270,8 @@ Execution must proceed in strict dependency order across three waves:
   - `crates/qualia-core-db/src/shaders/viewport/temporal_reactive.wgsl`
   - `crates/qualia-core-db/src/shaders/viewport/temporal_depth.wgsl`
 - **Implemented & Verified:**
-  - **Shader Pipeline:** Added `temporal_motion.wgsl` and `temporal_reactive.wgsl`; Naga validation verified in `temporal_resolve_gpu.rs`.
-  - **Naga Depth Fix:** Resolved `textureSampleLevel` exact level type constraint for `texture_depth_2d` (integer level 0 instead of float 0.0) across all temporal shaders.
+  - **Shader Pipeline:** Added `temporal_motion.wgsl` and `temporal_reactive.wgsl`; Prism validation verified in `temporal_resolve_gpu.rs`.
+  - **Prism Depth Fix:** Resolved `textureSampleLevel` exact level type constraint for `texture_depth_2d` (integer level 0 instead of float 0.0) across all temporal shaders.
   - **Ring Buffer Scaling:** Expanded `uniform_belt` pool size from 8 to 16 slots, eliminating in-frame buffer re-mapping and resolving `Buffer with 'uniform-belt-slot' label is still mapped` validation panics during composite frames.
   - **Camera History Latching:** Wired `PortalGpu::current_camera_view_projection()` and `PortalGpu::previous_camera_view_projection()` with automatic latching at frame submission, cut invalidation, and resize reset.
   - **Architecture De-monolithization:** Decomposed 1,500+ lines out of monolithic `render/gpu/mod.rs` into single-responsibility submodules in `portal_gpu/` complying with `AGENTS.md` Rule 0-B.
